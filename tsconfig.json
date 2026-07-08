@@ -1,0 +1,564 @@
+import React, { useState } from "react";
+import { 
+  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer 
+} from "recharts";
+import { 
+  Shield, Plus, Trash2, Heart, Search, CheckCircle2, 
+  MapPin, Calendar, FileText, Upload, Volume2, Bell, AlertTriangle, AlertCircle, RefreshCw, ShoppingCart, Box, PieChart
+} from "lucide-react";
+import { PharmacyInventoryItem, HospitalRequest } from "../types";
+
+interface PharmacyPortalProps {
+  inventory: PharmacyInventoryItem[];
+  requests: HospitalRequest[];
+  onLogOut: () => void;
+  onUpdateInventory: (updated: PharmacyInventoryItem[]) => void;
+  onUpdateRequests: (updated: HospitalRequest[]) => void;
+}
+
+export default function PharmacyPortal({ inventory, requests, onLogOut, onUpdateInventory, onUpdateRequests }: PharmacyPortalProps) {
+  // Navigation Tabs: 'dashboard' | 'inventory' | 'requests' | 'analytics' | 'restock'
+  const [activeTab, setActiveTab] = useState<"dashboard" | "inventory" | "requests" | "analytics" | "restock">("dashboard");
+
+  // Notifications
+  const [notifications, setNotifications] = useState<string[]>([
+    "Restock Alert: Ibuprofen 400mg is below safe limit (95 units left).",
+    "New Order: Metro Wellness requested 200 units of Ibuprofen.",
+    "Delivery dispatch: Metformin shipment left transit hub."
+  ]);
+
+  // Inventory modifications
+  const [newMedName, setNewMedName] = useState("");
+  const [newBatch, setNewBatch] = useState("");
+  const [newQty, setNewQty] = useState("");
+  const [newExpiry, setNewExpiry] = useState("2027-12-31");
+  const [newMfr, setNewMfr] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+
+  // AI Restock predictor states
+  const [predictingRestock, setPredictingRestock] = useState(false);
+  const [restockPrediction, setRestockPrediction] = useState<any>(null);
+
+  // Sales analytics dataset
+  const monthlySalesData = [
+    { name: "Jan", Amoxicillin: 420, Paracetamol: 980, Metformin: 310 },
+    { name: "Feb", Amoxicillin: 450, Paracetamol: 1100, Metformin: 340 },
+    { name: "Mar", Amoxicillin: 510, Paracetamol: 1250, Metformin: 390 },
+    { name: "Apr", Amoxicillin: 620, Paracetamol: 1400, Metformin: 420 },
+    { name: "May", Amoxicillin: 580, Paracetamol: 1150, Metformin: 400 },
+    { name: "Jun", Amoxicillin: 550, Paracetamol: 1300, Metformin: 410 },
+    { name: "Jul", Amoxicillin: 720, Paracetamol: 1850, Metformin: 480 } // High flu peak
+  ];
+
+  // Dispatch hospital request
+  const handleDispatchOrder = (id: string, status: "approved" | "dispatched" | "rejected") => {
+    const updated = requests.map(r => {
+      if (r.id === id) {
+        // If approved/dispatched, deduct from inventory
+        if (status === 'approved' || status === 'dispatched') {
+          const matchedItem = inventory.find(i => i.name.toLowerCase() === r.medicineName.toLowerCase());
+          if (matchedItem) {
+            matchedItem.quantity = Math.max(0, matchedItem.quantity - r.quantity);
+          }
+        }
+        return { ...r, status };
+      }
+      return r;
+    });
+    onUpdateRequests(updated);
+    setNotifications(prev => [`Order #${id} updated to: ${status.toUpperCase()}`, ...prev]);
+  };
+
+  // Add Medicine Item
+  const handleAddMedicine = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMedName.trim() || !newQty) return;
+
+    const newItem: PharmacyInventoryItem = {
+      id: `med-${Date.now()}`,
+      name: newMedName,
+      batchNumber: newBatch || `BAT-${Date.now().toString().slice(-6).toUpperCase()}`,
+      quantity: Number(newQty),
+      expiry: newExpiry,
+      manufacturer: newMfr || "Standard Laboratories",
+      price: Number(newPrice) || 10.00,
+      minAlertLevel: 100
+    };
+
+    onUpdateInventory([newItem, ...inventory]);
+    setNewMedName("");
+    setNewBatch("");
+    setNewQty("");
+    setNewMfr("");
+    setNewPrice("");
+    setNotifications(prev => [`Inventory Restocked: ${newMedName} added to stockpile.`, ...prev]);
+  };
+
+  // Run AI Restocking Prediction (uses Gemini /api/gemini/analyze)
+  const runAIRestockPrediction = async () => {
+    setPredictingRestock(true);
+    setRestockPrediction(null);
+
+    try {
+      const response = await fetch("/api/gemini/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "prediction",
+          payload: {
+            predictionType: "medicine",
+            params: {
+              activeInventory: inventory
+            }
+          }
+        })
+      });
+      const data = await response.json();
+      setRestockPrediction(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setPredictingRestock(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+      {/* Portal Header */}
+      <header className="bg-amber-950 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-amber-900 gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-amber-800 text-white rounded-xl">
+            <ShoppingCart size={24} className="text-amber-300" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold tracking-tight">Apex Central Pharmacy Registry</h2>
+            <p className="text-xs text-amber-300 font-mono">NODE ID: pharma-apex-01 | LICENSED NATIONAL SUPPLIER</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="text-right">
+            <span className="block text-sm font-semibold">Apex Logistics Hub</span>
+            <span className="block text-[10px] text-amber-300 font-mono">Active inventory lines: {inventory.length}</span>
+          </div>
+          <button 
+            onClick={onLogOut}
+            className="px-4 py-2 bg-amber-800 hover:bg-amber-700 text-amber-100 rounded-lg text-xs font-semibold border border-amber-700 transition-colors"
+          >
+            Switch Role
+          </button>
+        </div>
+      </header>
+
+      {/* Main Body Grid */}
+      <div className="flex-1 grid lg:grid-cols-12">
+        {/* Navigation Sidebar */}
+        <aside className="lg:col-span-3 bg-white border-r border-slate-100 p-6 space-y-6">
+          <div className="space-y-2">
+            <span className="text-[10px] font-mono font-bold tracking-widest text-slate-400 uppercase">Supplier Hub</span>
+            <nav className="flex flex-col gap-1.5">
+              <button 
+                onClick={() => setActiveTab("dashboard")}
+                className={`w-full text-left py-2 px-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'dashboard' ? 'bg-amber-50 text-amber-800 border-l-4 border-amber-600' : 'text-slate-600 hover:bg-slate-50'}`}
+              >
+                📊 Depot Dashboard
+              </button>
+              <button 
+                onClick={() => setActiveTab("inventory")}
+                className={`w-full text-left py-2 px-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'inventory' ? 'bg-amber-50 text-amber-800 border-l-4 border-amber-600' : 'text-slate-600 hover:bg-slate-50'}`}
+              >
+                💊 Inventory Database
+              </button>
+              <button 
+                onClick={() => setActiveTab("requests")}
+                className={`w-full text-left py-2 px-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'requests' ? 'bg-amber-50 text-amber-800 border-l-4 border-amber-600' : 'text-slate-600 hover:bg-slate-50'}`}
+              >
+                🏥 Hospital Demands ({requests.filter(r => r.status === 'pending').length})
+              </button>
+              <button 
+                onClick={() => setActiveTab("analytics")}
+                className={`w-full text-left py-2 px-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'analytics' ? 'bg-amber-50 text-amber-800 border-l-4 border-amber-600' : 'text-slate-600 hover:bg-slate-50'}`}
+              >
+                📈 Sales & Stock Reports
+              </button>
+              <button 
+                onClick={() => setActiveTab("restock")}
+                className={`w-full text-left py-2 px-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'restock' ? 'bg-amber-50 text-amber-800 border-l-4 border-amber-600' : 'text-slate-600 hover:bg-slate-50'}`}
+              >
+                🔮 AI Restocking Advisor
+              </button>
+            </nav>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl text-center space-y-2">
+            <ShoppingCart size={20} className="text-amber-700 mx-auto" />
+            <h4 className="text-xs font-bold text-amber-950 uppercase">Auto-Replenish System</h4>
+            <p className="text-[10px] text-amber-800 leading-normal">Optimize reorder thresholds across regional centers.</p>
+            <button 
+              onClick={runAIRestockPrediction}
+              className="w-full py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg text-[10px] font-bold"
+            >
+              Analyze Reorders Now
+            </button>
+          </div>
+        </aside>
+
+        {/* Dynamic Content */}
+        <main className="lg:col-span-9 p-6 sm:p-8 space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
+          {/* TAB 1: DEPOT DASHBOARD */}
+          {activeTab === "dashboard" && (
+            <div className="space-y-8">
+              {/* Counters */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-1">
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">Inventory Lines</span>
+                  <span className="text-2xl font-extrabold text-amber-600 block">{inventory.length} Stockpiles</span>
+                </div>
+                <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-1">
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">Pending Demands</span>
+                  <span className="text-2xl font-extrabold text-indigo-600 block">
+                    {requests.filter(r => r.status === 'pending').length} Orders
+                  </span>
+                </div>
+                <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-1">
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">Critical Depletions</span>
+                  <span className="text-2xl font-extrabold text-rose-600 block">
+                    {inventory.filter(i => i.quantity < i.minAlertLevel).length} Low Lines
+                  </span>
+                </div>
+                <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-1">
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">Dispatched Shipments</span>
+                  <span className="text-2xl font-extrabold text-emerald-600 block">
+                    {requests.filter(r => r.status === 'dispatched').length} Active
+                  </span>
+                </div>
+              </div>
+
+              {/* Monthly Sales Area Chart */}
+              <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold text-slate-900">Monthly Prescription Sales Trends (Units)</h3>
+                  <ShoppingCart size={16} className="text-slate-400" />
+                </div>
+                <div className="h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={monthlySalesData}>
+                      <defs>
+                        <linearGradient id="colorPcm" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#d97706" stopOpacity={0.4}/>
+                          <stop offset="95%" stopColor="#d97706" stopOpacity={0}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <Tooltip />
+                      <Legend verticalAlign="top" height={36} iconSize={10} />
+                      <Area type="monotone" dataKey="Paracetamol" stroke="#d97706" fillOpacity={1} fill="url(#colorPcm)" />
+                      <Area type="monotone" dataKey="Amoxicillin" stroke="#4f46e5" fillOpacity={0} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* Alert panels */}
+              <div className="grid md:grid-cols-2 gap-6">
+                {/* Low stock alerts */}
+                <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                  <h3 className="text-sm font-bold text-slate-900">Low Stock stockpile Alerts</h3>
+                  <div className="space-y-3">
+                    {inventory.filter(i => i.quantity < i.minAlertLevel).map((item) => (
+                      <div key={item.id} className="p-3 bg-rose-50 border border-rose-100 rounded-xl flex items-center justify-between">
+                        <div>
+                          <span className="text-xs font-bold text-rose-950 block">{item.name}</span>
+                          <span className="text-[10px] text-rose-700 block font-mono">Min safe: {item.minAlertLevel} units</span>
+                        </div>
+                        <span className="text-xs font-bold text-rose-600 font-mono">{item.quantity} Left</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Live notifications */}
+                <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                  <h3 className="text-sm font-bold text-slate-900">Fulfillment Alerts</h3>
+                  <div className="space-y-3 max-h-[220px] overflow-y-auto">
+                    {notifications.map((note, i) => (
+                      <div key={i} className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-600 leading-normal">
+                        {note}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: INVENTORY DATABASE */}
+          {activeTab === "inventory" && (
+            <div className="space-y-8">
+              <div className="grid md:grid-cols-12 gap-8">
+                {/* Register Stock */}
+                <div className="md:col-span-4 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                  <h3 className="text-base font-bold text-slate-900">Register Batch Stock</h3>
+                  <form onSubmit={handleAddMedicine} className="space-y-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700 block">Medicine Name</label>
+                      <input 
+                        type="text" 
+                        value={newMedName}
+                        onChange={(e) => setNewMedName(e.target.value)}
+                        placeholder="E.g. Ibuprofen 400mg"
+                        className="w-full p-2.5 rounded-xl border border-slate-200 text-xs"
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700 block">Batch Number</label>
+                        <input 
+                          type="text" 
+                          value={newBatch}
+                          onChange={(e) => setNewBatch(e.target.value)}
+                          placeholder="E.g. IBU-202"
+                          className="w-full p-2.5 rounded-xl border border-slate-200 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700 block">Quantity</label>
+                        <input 
+                          type="number" 
+                          value={newQty}
+                          onChange={(e) => setNewQty(e.target.value)}
+                          placeholder="500"
+                          className="w-full p-2.5 rounded-xl border border-slate-200 text-xs"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700 block">Unit Price ($)</label>
+                        <input 
+                          type="number" 
+                          step="0.01"
+                          value={newPrice}
+                          onChange={(e) => setNewPrice(e.target.value)}
+                          placeholder="4.20"
+                          className="w-full p-2.5 rounded-xl border border-slate-200 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-700 block">Expiry Date</label>
+                        <input 
+                          type="date" 
+                          value={newExpiry}
+                          onChange={(e) => setNewExpiry(e.target.value)}
+                          className="w-full p-2.5 rounded-xl border border-slate-200 text-xs"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700 block">Manufacturer</label>
+                      <input 
+                        type="text" 
+                        value={newMfr}
+                        onChange={(e) => setNewMfr(e.target.value)}
+                        placeholder="E.g. Pfizer Inc."
+                        className="w-full p-2.5 rounded-xl border border-slate-200 text-xs"
+                      />
+                    </div>
+
+                    <button 
+                      type="submit"
+                      className="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-xs transition-colors mt-2"
+                    >
+                      Log Stockpile Item
+                    </button>
+                  </form>
+                </div>
+
+                {/* Directory list */}
+                <div className="md:col-span-8 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                  <h3 className="text-base font-bold text-slate-900">Licensed Pharmaceutical Inventories</h3>
+                  <div className="space-y-3">
+                    {inventory.map((item) => (
+                      <div key={item.id} className="p-4 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between flex-wrap gap-4">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-slate-800">{item.name}</span>
+                            <span className="text-[9px] font-mono bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded">
+                              {item.batchNumber}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 block font-mono mt-1">Manufacturer: {item.manufacturer} | Price: ${item.price.toFixed(2)}</span>
+                          <span className="text-[10px] text-slate-500 block font-mono">Expires: {item.expiry}</span>
+                        </div>
+                        <div className="text-right flex items-center gap-4">
+                          <div className="text-right">
+                            <span className={`text-xs font-bold block ${item.quantity < item.minAlertLevel ? 'text-rose-600 animate-pulse font-extrabold' : 'text-slate-700'}`}>
+                              {item.quantity} Units
+                            </span>
+                            <span className="text-[9px] text-slate-400 block">Stock Level</span>
+                          </div>
+                          <button 
+                            onClick={() => {
+                              const updated = inventory.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 200 } : i);
+                              onUpdateInventory(updated);
+                              setNotifications(prev => [`Restocked 200 units of ${item.name}`, ...prev]);
+                            }}
+                            className="py-1 px-2 bg-amber-100 text-amber-800 text-[10px] font-semibold rounded"
+                          >
+                            +200 Restock
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: HOSPITAL DEMANDS */}
+          {activeTab === "requests" && (
+            <div className="space-y-8">
+              <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <h3 className="text-base font-bold text-slate-900">Hospital Pharmaceutical Orders & Logistics</h3>
+                <p className="text-xs text-slate-500">Approve, reject, or dispatch therapeutic orders received from state clinical clinics.</p>
+              </div>
+
+              <div className="space-y-3">
+                {requests.map((r) => (
+                  <div key={r.id} className="p-4 bg-white border border-slate-100 rounded-3xl shadow-sm flex justify-between items-center flex-wrap gap-4">
+                    <div>
+                      <span className="text-xs font-bold text-slate-800 block">{r.medicineName} (Qty: {r.quantity})</span>
+                      <span className="text-[10px] text-slate-400 block font-mono">Hospital: {r.hospitalName} | Requested: {r.date}</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold ${
+                        r.status === 'delivered' ? 'bg-emerald-100 text-emerald-800' :
+                        r.status === 'dispatched' ? 'bg-indigo-100 text-indigo-800 animate-pulse' :
+                        r.status === 'approved' ? 'bg-indigo-100 text-indigo-800' :
+                        r.status === 'rejected' ? 'bg-rose-100 text-rose-800' :
+                        'bg-amber-100 text-amber-800'
+                      }`}>
+                        {r.status.toUpperCase()}
+                      </span>
+                      {r.status === 'pending' && (
+                        <div className="flex gap-1.5">
+                          <button 
+                            onClick={() => handleDispatchOrder(r.id, "approved")}
+                            className="py-1 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-semibold rounded"
+                          >
+                            Approve
+                          </button>
+                          <button 
+                            onClick={() => handleDispatchOrder(r.id, "dispatched")}
+                            className="py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold rounded animate-pulse"
+                          >
+                            Dispatch
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: SALES & STOCK REPORTS */}
+          {activeTab === "analytics" && (
+            <div className="space-y-8">
+              <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <h3 className="text-base font-bold text-slate-900">Suppliers Monthly Performance reports</h3>
+                <div className="h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={monthlySalesData}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <Tooltip />
+                      <Legend verticalAlign="top" height={36} iconSize={10} />
+                      <Bar dataKey="Amoxicillin" fill="#4f46e5" radius={[4,4,0,0]} />
+                      <Bar dataKey="Metformin" fill="#f59e0b" radius={[4,4,0,0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: AI RESTOCK ADVISOR */}
+          {activeTab === "restock" && (
+            <div className="space-y-8">
+              <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <div className="space-y-1">
+                  <h3 className="text-xl font-bold text-slate-900">Predictive AI Restocking Analysis</h3>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Forecast seasonal procurement needs and reordering timelines using Google Gemini 3.5-flash based on real sales velocities.
+                  </p>
+                </div>
+
+                <button 
+                  onClick={runAIRestockPrediction}
+                  disabled={predictingRestock}
+                  className="py-2.5 px-6 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-xs transition-colors"
+                >
+                  {predictingRestock ? "Synthesizing Trends..." : "Run Restock Forecast"}
+                </button>
+              </div>
+
+              {predictingRestock && (
+                <div className="p-8 bg-white rounded-3xl border border-slate-100 text-center space-y-3">
+                  <RefreshCw className="animate-spin text-amber-600 mx-auto" size={32} />
+                  <p className="text-sm font-semibold text-slate-700">Predicting Fast-Moving Stockpiles...</p>
+                </div>
+              )}
+
+              {restockPrediction && (
+                <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-100 shadow-sm space-y-6">
+                  <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-4 gap-4">
+                    <div>
+                      <h4 className="font-extrabold text-slate-900 text-lg">{restockPrediction.title}</h4>
+                      <p className="text-xs text-slate-500 mt-1">{restockPrediction.prediction}</p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-400 font-mono block uppercase">Confidence Index</span>
+                      <span className="text-lg font-extrabold text-amber-600 font-mono block">{restockPrediction.confidence}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-8 pt-4">
+                    <div>
+                      <span className="text-xs font-mono text-slate-400 uppercase block mb-2">Active Shortage Triggers</span>
+                      <ul className="space-y-2 text-xs text-slate-600 list-disc pl-4">
+                        {restockPrediction.factors?.map((f: string, i: number) => (
+                          <li key={i}>{f}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      <span className="text-xs font-mono text-slate-400 uppercase block mb-2">Automated Procurement Advisories</span>
+                      <ul className="space-y-2 text-xs text-emerald-800 font-semibold pl-4 list-disc">
+                        {restockPrediction.recommendations?.map((r: string, i: number) => (
+                          <li key={i}>{r}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,328 @@
+import React, { useState } from "react";
+import { Shield, Activity, FileText, ShoppingBag, Landmark, Heart, Phone, Mail, MapPin, Users, Award, TrendingUp, Info } from "lucide-react";
+import { UserRole } from "../types";
+
+interface LandingPageProps {
+  onSelectRole: (role: UserRole) => void;
+}
+
+export default function LandingPage({ onSelectRole }: LandingPageProps) {
+  const [sosClicked, setSosClicked] = useState(false);
+
+  const stats = [
+    { label: "Registered Hospitals", value: "142+", icon: Landmark },
+    { label: "Active Pharmacies", value: "320+", icon: ShoppingBag },
+    { label: "Patients Served", value: "1.2M+", icon: Users },
+    { label: "AI Diagnostic Accuracy", value: "98.4%", icon: Activity }
+  ];
+
+  const features = [
+    {
+      title: "AI Symptom Diagnostic Checker",
+      desc: "Advanced multi-language and voice diagnostic symptom-to-disease predictor powered by Google Gemini.",
+      icon: Activity,
+      color: "text-emerald-600 bg-emerald-50 border-emerald-100"
+    },
+    {
+      title: "Predictive Supply Chain Management",
+      desc: "Accurate forecasting of critical medicine levels, oxygen cylinder capacities, and emergency blood banks.",
+      icon: Shield,
+      color: "text-indigo-600 bg-indigo-50 border-indigo-100"
+    },
+    {
+      title: "AI Report Analyzer",
+      desc: "Instant breakdown of complex clinical reports, highlighting abnormal ranges and custom recommendations.",
+      icon: FileText,
+      color: "text-amber-600 bg-amber-50 border-amber-100"
+    },
+    {
+      title: "Disease Outbreak Spotting",
+      desc: "Dynamic outbreak hotspot maps and epidemiological forecast trackers for state public health monitoring.",
+      icon: TrendingUp,
+      color: "text-rose-600 bg-rose-50 border-rose-100"
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans">
+      {/* Navigation */}
+      <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-100 px-6 py-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="p-2 bg-indigo-600 text-white rounded-xl">
+              <Shield size={24} className="animate-pulse" />
+            </div>
+            <div>
+              <span className="font-sans font-bold text-xl tracking-tight text-slate-900 block">HealthGuard AI</span>
+              <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider block">National Digital Healthcare Registry</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-6 text-sm font-medium text-slate-600">
+            <a href="#about" className="hover:text-indigo-600 transition-colors">About</a>
+            <a href="#features" className="hover:text-indigo-600 transition-colors">AI Systems</a>
+            <a href="#portals" className="hover:text-indigo-600 transition-colors px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-100">Access Portals</a>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section className="relative px-6 py-20 lg:py-32 bg-gradient-to-b from-indigo-50/50 via-white to-slate-50 overflow-hidden">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-mono rounded-full">
+              <Activity size={12} /> HACKATHON PROTO EXCLUSIVE
+            </div>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              The Intelligent Ecosystem for <span className="text-indigo-600">National Healthcare</span> & Logistics
+            </h1>
+            <p className="text-lg text-slate-600 max-w-xl">
+              HealthGuard AI unites patients, hospitals, pharmacies, and public health authorities into a single predictive, role-based, AI-driven healthcare infrastructure.
+            </p>
+            <div className="flex flex-wrap gap-4 pt-2">
+              <a href="#portals" className="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-all shadow-md hover:shadow-indigo-100">
+                Launch Portal Dashboards
+              </a>
+              <button 
+                onClick={() => {
+                  setSosClicked(true);
+                  setTimeout(() => setSosClicked(false), 5000);
+                }}
+                className={`px-6 py-3 font-semibold rounded-xl transition-all border ${sosClicked ? 'bg-rose-600 text-white border-rose-600 animate-bounce' : 'bg-white text-rose-600 border-rose-200 hover:bg-rose-50'}`}
+              >
+                {sosClicked ? "🚨 SOS Activated! Sharing GPS..." : "Emergency SOS Signal"}
+              </button>
+            </div>
+          </div>
+          <div className="lg:col-span-5 relative flex justify-center">
+            <div className="relative w-full max-w-md">
+              {/* Abstract decorative layout */}
+              <div className="absolute inset-0 bg-indigo-200 rounded-3xl rotate-6 filter blur-xl opacity-30"></div>
+              <div className="relative bg-white p-6 rounded-3xl border border-slate-100 shadow-xl space-y-6">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></div>
+                    <span className="text-xs font-mono text-slate-500 uppercase">Live Registry Nodes</span>
+                  </div>
+                  <span className="text-xs font-semibold text-slate-800">Local Area Map Grounded</span>
+                </div>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span className="text-sm font-semibold text-slate-800">ICU Bed Capacities</span>
+                    <span className="text-xs font-mono px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">Stable (84%)</span>
+                  </div>
+                  <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span className="text-sm font-semibold text-slate-800">Critical Oxygen Supply</span>
+                    <span className="text-xs font-mono px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded font-bold">Optimal</span>
+                  </div>
+                  <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span className="text-sm font-semibold text-slate-800">Disease Outbreak Alerts</span>
+                    <span className="text-xs font-mono px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold">1 Sector Flagged</span>
+                  </div>
+                </div>
+                <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl flex items-start gap-3">
+                  <Info size={18} className="text-indigo-600 mt-0.5 shrink-0" />
+                  <p className="text-xs text-indigo-800 leading-relaxed">
+                    <strong>Demo Note:</strong> Click any of the four portal buttons below to experience custom workflows, fully populated with interactive mock clinical datasets.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Statistics section */}
+      <section className="bg-slate-950 text-white py-12 px-6">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8">
+          {stats.map((stat, i) => (
+            <div key={i} className="text-center space-y-2 border-r border-slate-800 last:border-0">
+              <div className="flex justify-center text-indigo-400">
+                <stat.icon size={28} />
+              </div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-white font-sans">{stat.value}</div>
+              <div className="text-xs text-slate-400 uppercase tracking-wider font-mono">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Access Portals Sector */}
+      <section id="portals" className="py-24 px-6 max-w-7xl mx-auto">
+        <div className="text-center space-y-4 mb-16">
+          <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl tracking-tight">
+            Comprehensive Role-Based Access Portals
+          </h2>
+          <p className="text-slate-600 max-w-2xl mx-auto text-base">
+            Select one of our designated security portals to register, log in, or bypass using the developer sandbox demo profile option.
+          </p>
+        </div>
+
+        <div className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+          {/* Patient Portal Card */}
+          <div className="bg-white rounded-3xl border border-slate-100 hover:border-indigo-300 transition-all hover:shadow-xl shadow-slate-100 p-6 flex flex-col justify-between group">
+            <div className="space-y-4">
+              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center border border-emerald-100 text-xl font-bold">
+                👤
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Patient Portal</h3>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                Check symptoms, analyze diagnostic reports with AI, book nearby clinical appointments, search local pharmacy inventories, and request ambulance GPS SOS dispatch.
+              </p>
+            </div>
+            <button 
+              onClick={() => onSelectRole(UserRole.PATIENT)}
+              className="mt-6 w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition-all"
+            >
+              Access Patient Services
+            </button>
+          </div>
+
+          {/* Doctor Portal Card */}
+          <div className="bg-white rounded-3xl border border-slate-100 hover:border-indigo-300 transition-all hover:shadow-xl shadow-slate-100 p-6 flex flex-col justify-between group">
+            <div className="space-y-4">
+              <div className="w-12 h-12 bg-cyan-50 text-cyan-600 rounded-2xl flex items-center justify-center border border-cyan-100 text-xl font-bold">
+                👨‍⚕️
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Doctor Portal</h3>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                Consult synchronized patient vitals, write digital prescriptions, analyze diagnostic clinical records, and access AI-driven decision support and telemedicine.
+              </p>
+            </div>
+            <button 
+              onClick={() => onSelectRole(UserRole.DOCTOR)}
+              className="mt-6 w-full py-2.5 px-4 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-xl text-sm transition-all"
+            >
+              Access Doctor Gateway
+            </button>
+          </div>
+
+          {/* Hospital Portal Card */}
+          <div className="bg-white rounded-3xl border border-slate-100 hover:border-indigo-300 transition-all hover:shadow-xl shadow-slate-100 p-6 flex flex-col justify-between group">
+            <div className="space-y-4">
+              <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center border border-indigo-100 text-xl font-bold">
+                🏥
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Hospital Portal</h3>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                Manage emergency triage queues, track medical inventories, regulate oxygen manifolds, monitor blood stocks, schedule hospital staff, and review clinical load limits.
+              </p>
+            </div>
+            <button 
+              onClick={() => onSelectRole(UserRole.HOSPITAL)}
+              className="mt-6 w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition-all"
+            >
+              Access Hospital Desk
+            </button>
+          </div>
+
+          {/* Pharmacy Portal Card */}
+          <div className="bg-white rounded-3xl border border-slate-100 hover:border-indigo-300 transition-all hover:shadow-xl shadow-slate-100 p-6 flex flex-col justify-between group">
+            <div className="space-y-4">
+              <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center border border-amber-100 text-xl font-bold">
+                💊
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Pharmacy Portal</h3>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                Control medicine inventories, track expiry dates on batches, automate restock requests using predictive AI, and resolve hospital pharmaceutical orders.
+              </p>
+            </div>
+            <button 
+              onClick={() => onSelectRole(UserRole.PHARMACY)}
+              className="mt-6 w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-sm transition-all"
+            >
+              Access Pharmacy Desk
+            </button>
+          </div>
+
+          {/* Government Portal Card */}
+          <div className="bg-white rounded-3xl border border-slate-100 hover:border-indigo-300 transition-all hover:shadow-xl shadow-slate-100 p-6 flex flex-col justify-between group">
+            <div className="space-y-4">
+              <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center border border-rose-100 text-xl font-bold">
+                🏛
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Government Portal</h3>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                Review interactive epidemiological outbreak heat maps, inspect national resource inventories (oxygen, blood, beds), and generate logistics reports.
+              </p>
+            </div>
+            <button 
+              onClick={() => onSelectRole(UserRole.GOVERNMENT)}
+              className="mt-6 w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm transition-all"
+            >
+              Access Health Ministry
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* AI Features section */}
+      <section id="features" className="py-24 bg-slate-100/50 border-t border-b border-slate-100 px-6">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-4 space-y-6">
+            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              Predictive AI Engine and Hospital Intelligence
+            </h2>
+            <p className="text-slate-600 leading-relaxed">
+              Equipped with deep analytical learning capacities, HealthGuard AI actively monitors medical data, generating early warnings for shortages and spotting seasonal infectious outbreaks before they strain resources.
+            </p>
+            <div className="flex items-center gap-4 text-sm font-medium text-slate-700">
+              <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                <Shield size={20} />
+              </div>
+              <span>Fully Secure Clinical Anonymization</span>
+            </div>
+          </div>
+          <div className="lg:col-span-8 grid sm:grid-cols-2 gap-6">
+            {features.map((feature, i) => (
+              <div key={i} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-3">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${feature.color}`}>
+                  <feature.icon size={20} />
+                </div>
+                <h4 className="text-base font-bold text-slate-900">{feature.title}</h4>
+                <p className="text-xs text-slate-500 leading-relaxed">{feature.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Emergency SOS Services Contact details */}
+      <section className="py-24 px-6 max-w-7xl mx-auto text-center space-y-8">
+        <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">National Emergency Dispatch & SOS Hub</h2>
+        <p className="text-slate-600 max-w-xl mx-auto">
+          Need immediate medical evacuation or oxygen refilling assistance? Use our live direct hotline.
+        </p>
+        <div className="grid sm:grid-cols-3 gap-6 max-w-3xl mx-auto">
+          <div className="p-6 bg-rose-50 border border-rose-100 rounded-3xl space-y-2">
+            <Heart className="text-rose-600 mx-auto" size={32} />
+            <h4 className="font-bold text-slate-900">National SOS Line</h4>
+            <span className="text-xl font-extrabold text-rose-600 block">108</span>
+          </div>
+          <div className="p-6 bg-indigo-50 border border-indigo-100 rounded-3xl space-y-2">
+            <Phone className="text-indigo-600 mx-auto" size={32} />
+            <h4 className="font-bold text-slate-900">Health Desk</h4>
+            <span className="text-xl font-extrabold text-indigo-600 block">+1 (800) 555-HELP</span>
+          </div>
+          <div className="p-6 bg-emerald-50 border border-emerald-100 rounded-3xl space-y-2">
+            <Mail className="text-emerald-600 mx-auto" size={32} />
+            <h4 className="font-bold text-slate-900">Logistics Desk</h4>
+            <span className="text-sm font-semibold text-emerald-800 block">logistics@healthguard.gov</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-slate-900 text-slate-400 py-12 px-6 border-t border-slate-800">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-2">
+            <Shield size={20} className="text-indigo-500" />
+            <span className="text-sm font-bold text-white tracking-tight">HealthGuard AI</span>
+          </div>
+          <p className="text-xs text-slate-500">
+            © 2026 HealthGuard AI Registry Systems. Built for next-generation smart healthcare supply chains and AI clinical diagnostic checkrooms.
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}
